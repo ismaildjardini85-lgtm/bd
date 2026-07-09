@@ -97,6 +97,10 @@ function updateShareUrl() {
 
   const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}${window.location.hash}`;
   window.history.replaceState({}, '', nextUrl);
+  const shareInput = document.getElementById('shareUrlInput');
+  if (shareInput) {
+    shareInput.value = window.location.href;
+  }
 }
 
 function restoreFromUrlOrLocalStorage() {
@@ -152,7 +156,8 @@ function persistLocalDonors() {
 
 async function copyCurrentShareLink() {
   const shareStatus = document.getElementById('shareStatus');
-  const shareUrl = window.location.href;
+  const shareInput = document.getElementById('shareUrlInput');
+  const shareUrl = shareInput?.value || window.location.href;
 
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
