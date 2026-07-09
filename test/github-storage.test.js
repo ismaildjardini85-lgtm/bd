@@ -28,3 +28,11 @@ test('encode and decode donors for sharable URLs', () => {
   const decoded = decodeDonorsFromUrl(encoded);
   assert.deepStrictEqual(decoded, donors);
 });
+
+test('decode donors from multiple URL chunks', () => {
+  const donors = [{ name: 'Ali', bloodType: 'O+', address: 'A'.repeat(220) }];
+  const encoded = encodeDonorsForUrl(donors);
+  const chunks = [encoded.slice(0, 80), encoded.slice(80)];
+  const decoded = decodeDonorsFromUrl(chunks);
+  assert.deepStrictEqual(decoded, donors);
+});

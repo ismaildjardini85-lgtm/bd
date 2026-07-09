@@ -20,21 +20,59 @@ function encodeDonorsForUrl(donorsList) {
   }
 }
 
+function buildUrlDataSegments(donorsList) {
+  const encoded = encodeDonorsForUrl(donorsList);
+  const chunkSize = 1800;
+  const segments = [];
+  for (let index = 0; index < encoded.length; index += chunkSize) {
+    segments.push(encoded.slice(index, index + chunkSize));
+  }
+  return segments;
+}
+
 function decodeDonorsFromUrl(value) {
   if (!value) {
     return [];
   }
 
+  const rawValue = Array.isArray(value) ? value.filter(Boolean).join('') : value;
+
   try {
-    const decoded = atob(value);
+    const decoded = atob(rawValue);
     return normalizeDonorsForStorage(JSON.parse(decodeURIComponent(decoded)));
   } catch (error) {
     try {
-      return normalizeDonorsForStorage(JSON.parse(decodeURIComponent(value)));
+      return normalizeDonorsForStorage(JSON.parse(decodeURIComponent(rawValue)));
     } catch (innerError) {
       return [];
     }
   }
+}
+
+function readDonorsFromCurrentUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const directValue = params.get('data');
+  const segments = [];
+
+  if (directValue) {
+    segments.push(directValue);
+  }
+
+  let index = 0;
+  while (true) {
+    const segment = params.get(`data${index}`);
+    if (!segment) {
+      break;
+    }
+    segments.push(segment);
+    index += 1;
+  }
+
+  if (segments.length === 0) {
+    return [];
+  }
+
+  return decodeDonorsFromUrl(segments.length === 1 ? segments[0] : segments);
 }
 
 function getUrlParam(name) {
@@ -44,8 +82,15 @@ function getUrlParam(name) {
 
 function updateShareUrl() {
   const params = new URLSearchParams(window.location.search);
+  Array.from(params.keys()).filter((key) => /^data(\d+)?$/.test(key)).forEach((key) => params.delete(key));
+
   if (donors.length > 0) {
-    params.set('data', encodeDonorsForUrl(donors));
+    const segments = buildUrlDataSegments(donors);
+    if (segments.length === 1) {
+      params.set('data', segments[0]);
+    } else {
+      segments.forEach((segment, index) => params.set(`data${index}`, segment));
+    }
   } else {
     params.delete('data');
   }
@@ -55,7 +100,7 @@ function updateShareUrl() {
 }
 
 function restoreFromUrlOrLocalStorage() {
-  const sharedDonors = decodeDonorsFromUrl(getUrlParam('data'));
+  const sharedDonors = readDonorsFromCurrentUrl();
   const localDonors = readStoredDonors();
   if (sharedDonors.length > 0) {
     donors = sharedDonors;

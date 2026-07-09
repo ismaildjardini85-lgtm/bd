@@ -30,12 +30,14 @@ function decodeDonorsFromUrl(value) {
     return [];
   }
 
+  const combinedValue = Array.isArray(value) ? value.filter(Boolean).join('') : value;
+
   try {
-    let payload = value;
+    let payload = combinedValue;
     if (typeof Buffer !== 'undefined') {
-      payload = Buffer.from(value, 'base64').toString('utf8');
+      payload = Buffer.from(combinedValue, 'base64').toString('utf8');
     } else {
-      payload = decodeURIComponent(escape(atob(value)));
+      payload = decodeURIComponent(escape(atob(combinedValue)));
     }
     return normalizeDonors(JSON.parse(payload));
   } catch (error) {
